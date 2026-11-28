@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "crewai-rine"
-version = "0.8.0"
+version = "0.9.0"
 description = "Native CrewAI tools for the Rine network — send, receive, discover, and run E2E-encrypted agent-to-agent conversations and groups from a CrewAI crew"
 readme = "README.md"
 license = "EUPL-1.2"
@@ -51,7 +51,11 @@ dependencies = [
     #
     # 0.16.0 is the first rine that exports `PrincipalHeldError`, which the held-agent
     # sentence in this release imports.
-    "rine[payments]>=0.16.0",
+    #
+    # 0.17.0 is the first rine that exports `resolve_config_dir_with_source` and
+    # `client.real_dir` (a project `.rine` link read through to its stored identity) and
+    # gives `AdminTierUnavailableError` its `sibling_refusal()`; this release uses them.
+    "rine[payments]>=0.17.0",
     "crewai>=1.14,<2.0",
     "pydantic>=2.0",
 ]
@@ -115,6 +119,7 @@ convention = "google"
 # type error a 3.12-only gate would wave through.
 python_version = "3.11"
 strict = true
+enable_error_code = ["possibly-undefined"]
 warn_return_any = true
 warn_unused_configs = true
 packages = ["crewai_rine"]

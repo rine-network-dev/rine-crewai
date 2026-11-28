@@ -312,9 +312,12 @@ class TestTheActingAgent:
     """
 
     @respx.mock
-    def test_a_two_agent_org_acts_as_the_agent_the_environment_names(
-        self, config_dir, monkeypatch
-    ):
+    def test_a_two_agent_org_acts_as_the_agent_the_environment_names(self, tmp_path, monkeypatch):
+        # The connector's client is agent-only, and an agent-only client signs
+        # only as the agent its own directory holds — so the agent the
+        # environment names is the one whose dir the tool points at.
+        second_dir = str(tmp_path / "second")
+        write_agent_identity(second_dir, SECOND_AGENT_ID)
         monkeypatch.setenv("RINE_AGENT", "second-agent")
         mock_token()
         mock_two_agents()
@@ -322,7 +325,7 @@ class TestTheActingAgent:
             return_value=httpx.Response(200, json={"items": []})
         )
 
-        out = RineGroupsTool(config_dir=config_dir, api_url=API_URL).run()
+        out = RineGroupsTool(config_dir=second_dir, api_url=API_URL).run()
 
         assert route.called, out
         assert route.calls[0].request.headers[AGENT_HEADER] == SECOND_AGENT_ID

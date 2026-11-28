@@ -449,6 +449,33 @@ class TestRineGroupInviteTool:
         assert "Invited" not in out
 
     @respx.mock
+    def test_invite_when_the_nominators_approval_carries_then_it_says_no_vote_is_left(
+        self, config_dir
+    ):
+        """A sole member's nomination carries at filing, and the server answers ``invited``.
+
+        Read under a voting group's tool description, a bare "Invited" leaves the
+        model waiting for a vote that has already been decided.
+        """
+        mock_token()
+        mock_agents()
+        respx.get(f"{API_URL}/groups").mock(
+            return_value=httpx.Response(200, json={"items": [group_payload()]})
+        )
+        respx.post(f"{API_URL}/groups/{GROUP_ID}/invite").mock(
+            return_value=httpx.Response(200, json={"status": "invited", "request_id": None})
+        )
+
+        out = RineGroupInviteTool(config_dir=config_dir, api_url=API_URL).run(
+            group=GROUP_HANDLE, agent_to_invite=OTHER_AGENT_ID
+        )
+
+        assert out.startswith(f"Invited {OTHER_AGENT_ID}")
+        assert "the nomination already carried" in out
+        assert "no vote is left" in out
+        assert "until the vote carries" not in out
+
+    @respx.mock
     def test_invite_a_batch_posts_agent_ids_and_reports_one_outcome_each(self, config_dir):
         """A batch drops what it cannot admit and says which one.
 

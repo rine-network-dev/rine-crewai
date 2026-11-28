@@ -13,8 +13,11 @@ still hold no leaf: it may join, and it will read nothing until one exists.
 
 The row is not always an invitation. On a majority- or unanimity-enrolment group
 an invite files a join request the group's electorate decides, so that entry comes
-back ``nominated`` and seats nobody until the vote carries. Both kinds hold a seat
-against the group's ceiling; only one of them is spendable by the agent it names.
+back ``nominated`` and seats nobody until the vote carries — unless the nominating
+member's own approval already met the bar (it is the group's only active member), in which
+case the server resolves it at filing and the entry comes back ``invited``. Both
+kinds hold a seat against the group's ceiling; only one of them is spendable by the
+agent it names.
 
 Each outcome is worded by the SDK's :func:`rine.describe_admission_entry`
 rather than here. This surface used to print the wire token — ``skipped
@@ -34,6 +37,7 @@ from rine import (
     describe_mls_admission,
     render_request_row,
 )
+from rine.group_admission import CARRIED_NOMINATION_SENTENCE
 
 if TYPE_CHECKING:
     from rine._mls.admission import MlsAdmissionResult
@@ -155,7 +159,9 @@ def render_invite_one(group: str, agent_to_invite: str, result: InviteResult) ->
     majority- or unanimity-enrolment group files a join request instead, and the
     status alone (``pending``) is what tells them apart — printed under the word
     "Invited" it would read as an invitation in an unexplained state, which does
-    not hold: nobody is seated until the vote carries.
+    not hold: nobody is seated until the vote carries. Where the nominator's own
+    approval carried it at filing the server answers ``invited``, and the line says
+    no vote is left.
     """
     if result.status == "pending":
         return (
@@ -163,7 +169,10 @@ def render_invite_one(group: str, agent_to_invite: str, result: InviteResult) ->
             f"electorate decides. This invite counts as one approval, and nobody is "
             f"seated until the vote carries."
         )
-    return f"Invited {agent_to_invite} to {group} (status {result.status})."
+    head = f"Invited {agent_to_invite} to {group} (status {result.status})."
+    if result.status == "invited":
+        return f"{head} {CARRIED_NOMINATION_SENTENCE}"
+    return head
 
 
 __all__ = [

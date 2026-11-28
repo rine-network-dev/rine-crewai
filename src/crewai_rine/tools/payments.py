@@ -25,7 +25,7 @@ from rine.x402 import (
     X402ErrorCode,
     fulfill,
     is_auto_payable,
-    load_policy,
+    load_policy_with_trust,
     parse_x402_payload,
     prepare_payment,
     read_daily_spent,
@@ -82,14 +82,15 @@ class RinePayTool(BaseRineTool):
                 )
             # The payer is definitionally the quote's recipient (mirrors rine_pay MCP).
             agent_id = str(quote.to_agent_id)
-            config_dir = client.config_dir
+            config_dir = client.config_dir.path
             if not wallet_key_exists(config_dir, agent_id):
                 return st.status_line(
                     st.NO_WALLET,
                     f"No wallet for agent {agent_id}; create one before paying.",
                 )
             pr = parse_x402_payload(quote.plaintext)
-            policy = load_policy(config_dir, agent_id)
+            read = load_policy_with_trust(config_dir, agent_id, client._http)
+            policy = read.policy
             if auto_pay:
                 # Gate BEFORE the permanent reserve inside prepare_payment: refuse an
                 # above-threshold quote without debiting the budget (invariant 7 + 9).
@@ -109,6 +110,7 @@ class RinePayTool(BaseRineTool):
                 message_id=message_id,
                 force=allow_repay,
                 add_marker=emit_marker,
+                policy_read=read,
             )
             sent = client.reply(
                 message_id,
